@@ -79,10 +79,18 @@ public class DatabaseConfig {
                 }
                 log.info("[DATABASE CONFIG] Configured Neon/PostgreSQL JDBC DataSource: {}", jdbcUrl.replaceAll(":[^/@]+@", ":****@"));
             } catch (URISyntaxException e) {
-                log.error("[DATABASE CONFIG] Failed to parse DATABASE_URL URI: {}. Falling back to default URL.", e.getMessage());
-                config.setJdbcUrl(effectiveUrl);
-                config.setUsername(defaultUsername);
-                config.setPassword(defaultPassword);
+                log.error("[DATABASE CONFIG] Failed to parse DATABASE_URL URI: {}. Falling back to regex extraction.", e.getMessage());
+                String fallbackUrl = effectiveUrl.replaceFirst("^postgres://", "jdbc:postgresql://").replaceFirst("^postgresql://", "jdbc:postgresql://");
+                java.util.regex.Matcher m = java.util.regex.Pattern.compile("jdbc:postgresql://([^:]+):([^@]+)@(.+)").matcher(fallbackUrl);
+                if (m.matches()) {
+                    config.setUsername(m.group(1));
+                    config.setPassword(m.group(2));
+                    fallbackUrl = "jdbc:postgresql://" + m.group(3);
+                } else {
+                    config.setUsername(defaultUsername);
+                    config.setPassword(defaultPassword);
+                }
+                config.setJdbcUrl(fallbackUrl);
             }
         } else {
             String jdbcUrl = effectiveUrl.startsWith("jdbc:") ? effectiveUrl : "jdbc:postgresql://localhost:5432/kaizenq_lms";

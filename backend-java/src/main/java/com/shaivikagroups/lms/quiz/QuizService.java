@@ -367,6 +367,7 @@ public class QuizService {
         return resp;
     }
 
+    @SuppressWarnings("unchecked")
     private QuizAttemptResponse mapAttemptToResponse(QuizAttemptEntity entity) {
         QuizAttemptResponse resp = new QuizAttemptResponse();
         resp.setId(entity.getId());
