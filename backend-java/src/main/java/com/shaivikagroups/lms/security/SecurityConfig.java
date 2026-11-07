@@ -83,8 +83,8 @@ public class SecurityConfig {
                 )
                 .authorizeHttpRequests(auth -> auth
                         // 1. Health & Discovery Probes
-                        .requestMatchers("/", "/health", "/api/v1/health").permitAll()
-                        .requestMatchers("/actuator/health", "/actuator/info").permitAll()
+                        .requestMatchers("/", "/health", "/api/health", "/api/v1/health").permitAll()
+                        .requestMatchers("/actuator/**").permitAll()
 
                         // 2. Swagger / OpenAPI UI
                         .requestMatchers("/swagger-ui/**", "/v3/api-docs/**", "/swagger-ui.html").permitAll()
@@ -96,32 +96,45 @@ public class SecurityConfig {
                         .requestMatchers("/api/v1/auth/**").permitAll()
                         .requestMatchers("/api/v1/tenants/public/**", "/api/v1/tenants/onboard").permitAll()
 
-                        // 4. Public Course, Lesson & Internship Browsing (Free previews)
+                        // 5. Public Course, Lesson & Internship Browsing (Free previews)
                         .requestMatchers(HttpMethod.GET, "/api/v1/courses/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/lessons/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/subscriptions/plans").permitAll()
                         .requestMatchers("/api/v1/coupons/validate").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/practice/languages", "/api/v1/practice/problems", "/api/v1/practice/problems/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/practice/run").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/v1/internships", "/api/v1/internships/*", "/api/v1/internships/verify/**", "/api/v1/careers", "/api/v1/careers/*", "/api/v1/careers/openings", "/api/v1/careers/openings/*", "/api/v1/careers/verify/**", "/api/internships/**", "/api/careers/**").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/v1/internships/apply", "/api/v1/careers/apply", "/api/v1/careers/applications", "/api/internship-applications", "/api/v1/internship-applications", "/api/internships/apply", "/api/careers/apply").permitAll()
+                        .requestMatchers(HttpMethod.GET, 
+                                "/api/v1/internships/**", "/api/v1/careers/**", 
+                                "/api/internships/**", "/api/careers/**",
+                                "/internships/**", "/careers/**"
+                        ).permitAll()
+                        .requestMatchers(HttpMethod.POST, 
+                                "/api/v1/internships/apply", "/api/v1/careers/apply", "/api/v1/careers/applications", 
+                                "/api/internship-applications", "/api/v1/internship-applications", 
+                                "/api/internships/apply", "/api/careers/apply",
+                                "/internships/apply", "/careers/apply"
+                        ).permitAll()
 
-                        // 5. Public Certificate Verification, Showcase Portfolios, AI & GitHub Integrations
+                        // 6. Public Certificate Verification, Showcase Portfolios, AI & GitHub Integrations
                         .requestMatchers(HttpMethod.GET, "/api/v1/certificates/verify/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/portfolio/public/**", "/api/v1/portfolio/me").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/portfolio/me").permitAll()
                         .requestMatchers("/api/v1/ai/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/integrations/github/**").permitAll()
 
-                        // 6. Webhooks
+                        // 7. Webhooks
                         .requestMatchers("/api/v1/payments/webhook/**").permitAll()
 
-                        // 7. Role-Protected Endpoints
-                        .requestMatchers("/api/v1/admin/internships/**", "/api/v1/admin/careers/**").hasAnyRole("SUPER_ADMIN", "ORGANIZATION_ADMIN", "LECTURER")
-                        .requestMatchers("/api/v1/admin/**").hasAnyRole("SUPER_ADMIN", "ORGANIZATION_ADMIN")
-                        .requestMatchers("/api/v1/lecturer/**").hasAnyRole("SUPER_ADMIN", "ORGANIZATION_ADMIN", "LECTURER")
+                        // 8. Role-Protected Endpoints
+                        .requestMatchers(
+                                "/api/v1/admin/internships/**", "/api/v1/admin/careers/**",
+                                "/api/admin/internships/**", "/api/admin/careers/**",
+                                "/admin/internships/**", "/admin/careers/**"
+                        ).hasAnyRole("SUPER_ADMIN", "ORGANIZATION_ADMIN", "LECTURER")
+                        .requestMatchers("/api/v1/admin/**", "/api/admin/**", "/admin/**").hasAnyRole("SUPER_ADMIN", "ORGANIZATION_ADMIN")
+                        .requestMatchers("/api/v1/lecturer/**", "/api/lecturer/**", "/lecturer/**").hasAnyRole("SUPER_ADMIN", "ORGANIZATION_ADMIN", "LECTURER")
 
-                        // 8. All other requests require authentication
+                        // 9. All other requests require authentication
                         .anyRequest().authenticated()
                 );
 

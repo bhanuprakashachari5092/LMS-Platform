@@ -31,7 +31,7 @@ public class HealthController {
         return ResponseEntity.ok(response);
     }
 
-    @GetMapping({"/health", "/api/v1/health"})
+    @GetMapping({"/health", "/api/v1/health", "/api/health"})
     @Operation(summary = "Platform Health Check Endpoint")
     public ResponseEntity<Map<String, Object>> health() {
         long uptimeSeconds = ManagementFactory.getRuntimeMXBean().getUptime() / 1000;

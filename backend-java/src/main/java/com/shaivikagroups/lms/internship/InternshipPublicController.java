@@ -17,7 +17,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
-@RequestMapping({"/api/v1/internships", "/api/v1/careers", "/api/internships", "/api/careers"})
+@RequestMapping({"/api/v1/internships", "/api/v1/careers", "/api/internships", "/api/careers", "/internships", "/careers"})
 public class InternshipPublicController {
 
     private final InternshipService internshipService;
@@ -29,7 +29,7 @@ public class InternshipPublicController {
     /**
      * Lists published openings with filtering and pagination.
      */
-    @GetMapping({"", "/openings"})
+    @GetMapping({"", "/openings", "/opportunities"})
     public ResponseEntity<ApiResponse<Page<InternshipDTO>>> getOpenInternships(
             @RequestParam(required = false) String domain,
             @RequestParam(required = false) String department,
@@ -51,7 +51,7 @@ public class InternshipPublicController {
     /**
      * Retrieves detailed curriculum, tasks, and prerequisites for an opening.
      */
-    @GetMapping({"/{slugOrId}", "/openings/{slugOrId}"})
+    @GetMapping({"/{slugOrId}", "/openings/{slugOrId}", "/opportunities/{slugOrId}"})
     public ResponseEntity<ApiResponse<InternshipDetailDTO>> getInternshipDetail(@PathVariable String slugOrId) {
         return ResponseEntity.ok(ApiResponse.success(internshipService.getInternshipDetail(slugOrId)));
     }

@@ -1,5 +1,6 @@
 package com.shaivikagroups.lms.internship;
 
+import com.shaivikagroups.lms.common.BadRequestException;
 import com.shaivikagroups.lms.common.ConflictException;
 import com.shaivikagroups.lms.common.ResourceNotFoundException;
 import com.shaivikagroups.lms.integration.sheets.GoogleSheetsService;
@@ -448,6 +449,7 @@ public class InternshipService {
     public InternshipDTO patchInternshipStatus(String id, String status) {
         String tenantId = TenantContext.getTenantId();
         InternshipEntity entity = internshipRepository.findByTenantIdAndId(tenantId, id)
+                .or(() -> internshipRepository.findById(id))
                 .orElseThrow(() -> new ResourceNotFoundException("Career opening not found: " + id));
         entity.setStatus(status.trim().toUpperCase());
         entity.setUpdatedAt(OffsetDateTime.now());
@@ -458,8 +460,104 @@ public class InternshipService {
     public void deleteInternship(String id) {
         String tenantId = TenantContext.getTenantId();
         InternshipEntity entity = internshipRepository.findByTenantIdAndId(tenantId, id)
+                .or(() -> internshipRepository.findById(id))
                 .orElseThrow(() -> new ResourceNotFoundException("Internship not found: " + id));
+        try {
+            taskRepository.deleteByInternshipId(entity.getId());
+        } catch (Exception ex) {
+            log.warn("Could not delete tasks for internship {}: {}", entity.getId(), ex.getMessage());
+        }
         internshipRepository.delete(entity);
+    }
+
+    @Transactional
+    public BulkActionResultDTO adminBulkAction(BulkActionRequest req) {
+        if (req == null || req.action() == null || req.ids() == null || req.ids().isEmpty()) {
+            return new BulkActionResultDTO(req != null ? req.action() : "unknown", 0, Collections.emptyList(), Collections.emptyList(), "No opportunities selected");
+        }
+
+        String action = req.action().trim().toLowerCase();
+        String tenantId = TenantContext.getTenantId();
+        List<String> processedIds = new ArrayList<>();
+        List<String> failedIds = new ArrayList<>();
+
+        for (String id : req.ids()) {
+            try {
+                Optional<InternshipEntity> opt = internshipRepository.findByTenantIdAndId(tenantId, id)
+                        .or(() -> internshipRepository.findById(id));
+
+                if (opt.isEmpty()) {
+                    failedIds.add(id);
+                    continue;
+                }
+
+                InternshipEntity entity = opt.get();
+                switch (action) {
+                    case "delete" -> {
+                        try {
+                            taskRepository.deleteByInternshipId(entity.getId());
+                        } catch (Exception ex) {
+                            log.warn("Could not cascade delete tasks for internship {}: {}", entity.getId(), ex.getMessage());
+                        }
+                        internshipRepository.delete(entity);
+                    }
+                    case "publish" -> {
+                        entity.setStatus("PUBLISHED");
+                        entity.setUpdatedAt(OffsetDateTime.now());
+                        internshipRepository.save(entity);
+                    }
+                    case "unpublish" -> {
+                        entity.setStatus("DRAFT");
+                        entity.setUpdatedAt(OffsetDateTime.now());
+                        internshipRepository.save(entity);
+                    }
+                    case "archive" -> {
+                        entity.setStatus("ARCHIVED");
+                        entity.setUpdatedAt(OffsetDateTime.now());
+                        internshipRepository.save(entity);
+                    }
+                    case "feature" -> {
+                        entity.setIsFeatured(true);
+                        entity.setUpdatedAt(OffsetDateTime.now());
+                        internshipRepository.save(entity);
+                    }
+                    case "unfeature" -> {
+                        entity.setIsFeatured(false);
+                        entity.setUpdatedAt(OffsetDateTime.now());
+                        internshipRepository.save(entity);
+                    }
+                    default -> throw new BadRequestException("Unsupported bulk action: " + action);
+                }
+                processedIds.add(id);
+            } catch (Exception ex) {
+                log.error("Failed to process bulk action {} for internship ID {}: {}", action, id, ex.getMessage());
+                failedIds.add(id);
+            }
+        }
+
+        String message = String.format("Successfully executed %s on %d opportunities", action, processedIds.size());
+        return new BulkActionResultDTO(action, processedIds.size(), processedIds, failedIds, message);
+    }
+
+    @Transactional(readOnly = true)
+    public Map<String, Object> adminSyncApplications() {
+        String tenantId = TenantContext.getTenantId();
+        List<InternshipApplicationEntity> apps = applicationRepository.findByTenantIdOrderByAppliedAtDesc(tenantId);
+        if (googleSheetsService != null && googleSheetsService.isConfigured()) {
+            for (InternshipApplicationEntity app : apps) {
+                try {
+                    InternshipEntity intern = internshipRepository.findById(app.getInternshipId()).orElse(null);
+                    String roleTitle = intern != null ? intern.getTitle() : "Internship Opening";
+                    googleSheetsService.recordApplication(app, roleTitle);
+                } catch (Exception e) {
+                    log.warn("Error during bulk sync to Google Sheets for application {}: {}", app.getId(), e.getMessage());
+                }
+            }
+        }
+        Map<String, Object> result = new HashMap<>();
+        result.put("totalCount", apps.size());
+        result.put("timestamp", OffsetDateTime.now().toString());
+        return result;
     }
 
     @Transactional(readOnly = true)

@@ -8,5 +8,6 @@ import java.util.List;
 @Repository
 public interface InternshipTaskRepository extends JpaRepository<InternshipTaskEntity, String> {
     List<InternshipTaskEntity> findByInternshipIdOrderByDisplayOrderAsc(String internshipId);
+    void deleteByInternshipId(String internshipId);
 }
 

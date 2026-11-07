@@ -201,12 +201,40 @@ public class InternshipIntegrationTests {
                 true
         );
 
-        mockMvc.perform(post("/api/v1/admin/careers/openings")
+        MvcResult createdResult = mockMvc.perform(post("/api/v1/admin/careers/openings")
                 .header("Authorization", "Bearer " + adminToken)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(createReq)))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.success").value(true))
-                .andExpect(jsonPath("$.data.title").value("AI/ML Research Internship"));
+                .andExpect(jsonPath("$.data.title").value("AI/ML Research Internship"))
+                .andReturn();
+
+        String createdId = objectMapper.readTree(createdResult.getResponse().getContentAsString()).get("data").get("id").asText();
+
+        // 4. Test Bulk Action (feature & archive)
+        com.shaivikagroups.lms.internship.dto.BulkActionRequest bulkFeature = new com.shaivikagroups.lms.internship.dto.BulkActionRequest(
+                "feature", java.util.List.of(createdId)
+        );
+        mockMvc.perform(post("/api/v1/admin/careers/opportunities/bulk")
+                .header("Authorization", "Bearer " + adminToken)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(bulkFeature)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.data.processedCount").value(1));
+
+        // 5. Test Google Sheets Sync endpoint
+        mockMvc.perform(post("/api/v1/admin/careers/sync")
+                .header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.data.totalCount").isNumber());
+
+        // 6. Test Delete Opening via /opportunities/{id}
+        mockMvc.perform(delete("/api/v1/admin/careers/opportunities/" + createdId)
+                .header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true));
     }
 }

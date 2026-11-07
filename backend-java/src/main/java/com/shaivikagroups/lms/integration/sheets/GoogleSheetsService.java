@@ -41,6 +41,14 @@ public class GoogleSheetsService {
         this.restTemplate = new RestTemplate(factory);
     }
 
+    public boolean isConfigured() {
+        return appsScriptUrl != null && !appsScriptUrl.isBlank() && !appsScriptUrl.contains("YOUR_SCRIPT_ID");
+    }
+
+    public void recordApplication(InternshipApplicationEntity app, String internshipTitle) {
+        syncApplication(app, internshipTitle);
+    }
+
     /**
      * Synchronizes candidate application with the configured Google Sheet
      * using the Google Apps Script Web App webhook.

@@ -15,9 +15,14 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.nio.charset.StandardCharsets;
+import java.util.Map;
 
 @RestController
-@RequestMapping({"/api/v1/admin/internships", "/api/v1/admin/careers"})
+@RequestMapping({
+        "/api/v1/admin/internships", "/api/v1/admin/careers",
+        "/api/admin/internships", "/api/admin/careers",
+        "/admin/internships", "/admin/careers"
+})
 @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'ORGANIZATION_ADMIN', 'LECTURER')")
 public class InternshipAdminController {
 
@@ -30,7 +35,7 @@ public class InternshipAdminController {
     /**
      * Lists all career openings for administrative management.
      */
-    @GetMapping({"", "/openings"})
+    @GetMapping({"", "/openings", "/opportunities"})
     public ResponseEntity<ApiResponse<Page<InternshipDTO>>> getAllInternships(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size,
@@ -42,9 +47,17 @@ public class InternshipAdminController {
     }
 
     /**
+     * Retrieves single internship/career opening by ID or slug.
+     */
+    @GetMapping({"/{id}", "/openings/{id}", "/opportunities/{id}"})
+    public ResponseEntity<ApiResponse<InternshipDetailDTO>> getInternshipById(@PathVariable String id) {
+        return ResponseEntity.ok(ApiResponse.success(internshipService.getInternshipDetail(id)));
+    }
+
+    /**
      * Creates a new career or internship opening.
      */
-    @PostMapping({"", "/openings"})
+    @PostMapping({"", "/openings", "/opportunities"})
     public ResponseEntity<ApiResponse<InternshipDTO>> createInternship(@Valid @RequestBody CreateInternshipRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.success("Opening created successfully.", internshipService.createInternship(request)));
@@ -53,7 +66,7 @@ public class InternshipAdminController {
     /**
      * Updates an existing opening.
      */
-    @PutMapping({"/{id}", "/openings/{id}"})
+    @PutMapping({"/{id}", "/openings/{id}", "/opportunities/{id}"})
     public ResponseEntity<ApiResponse<InternshipDTO>> updateInternship(
             @PathVariable String id,
             @Valid @RequestBody CreateInternshipRequest request) {
@@ -63,7 +76,7 @@ public class InternshipAdminController {
     /**
      * Updates an opening's status (e.g. DRAFT, OPEN/PUBLISHED, CLOSED, ARCHIVED).
      */
-    @PatchMapping({"/{id}/status", "/openings/{id}/status"})
+    @PatchMapping({"/{id}/status", "/openings/{id}/status", "/opportunities/{id}/status"})
     public ResponseEntity<ApiResponse<InternshipDTO>> patchInternshipStatus(
             @PathVariable String id,
             @RequestParam String status) {
@@ -73,10 +86,28 @@ public class InternshipAdminController {
     /**
      * Deletes an opening.
      */
-    @DeleteMapping({"/{id}", "/openings/{id}"})
+    @DeleteMapping({"/{id}", "/openings/{id}", "/opportunities/{id}"})
     public ResponseEntity<ApiResponse<Void>> deleteInternship(@PathVariable String id) {
         internshipService.deleteInternship(id);
         return ResponseEntity.ok(ApiResponse.success("Opening removed successfully.", null));
+    }
+
+    /**
+     * Executes bulk actions (publish, unpublish, archive, feature, unfeature, delete) on multiple openings.
+     */
+    @PostMapping({"/bulk", "/openings/bulk", "/opportunities/bulk"})
+    public ResponseEntity<ApiResponse<BulkActionResultDTO>> bulkAction(@Valid @RequestBody BulkActionRequest request) {
+        BulkActionResultDTO result = internshipService.adminBulkAction(request);
+        return ResponseEntity.ok(ApiResponse.success(result.message(), result));
+    }
+
+    /**
+     * Resiliently synchronizes candidate applications with Google Sheets spreadsheet.
+     */
+    @PostMapping({"/sync", "/applications/sync"})
+    public ResponseEntity<ApiResponse<Map<String, Object>>> syncApplications() {
+        Map<String, Object> result = internshipService.adminSyncApplications();
+        return ResponseEntity.ok(ApiResponse.success("Applications synced successfully.", result));
     }
 
     /**
