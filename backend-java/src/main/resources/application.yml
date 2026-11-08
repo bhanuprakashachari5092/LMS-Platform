@@ -142,9 +142,9 @@ spring:
       on-profile: prod
   datasource:
     # Render provides DATABASE_URL in postgres:// format; our DataSourceConfig parses it into JDBC format if needed
-    url: ${SPRING_DATASOURCE_URL:${DATABASE_URL:jdbc:postgresql://localhost:5432/kaizenq_lms}}
-    username: ${SPRING_DATASOURCE_USERNAME:${DB_USERNAME:postgres}}
-    password: ${SPRING_DATASOURCE_PASSWORD:${DB_PASSWORD:postgres}}
+    url: ${SPRING_DATASOURCE_URL:${DATABASE_URL:${INTERNAL_DATABASE_URL:${EXTERNAL_DATABASE_URL:${POSTGRES_URL:}}}}}
+    username: ${SPRING_DATASOURCE_USERNAME:${DB_USERNAME:${DB_USER:${PGUSER:}}}}
+    password: ${SPRING_DATASOURCE_PASSWORD:${DB_PASSWORD:${DB_PASS:${PGPASSWORD:}}}}
     driver-class-name: org.postgresql.Driver
     hikari:
       maximum-pool-size: 15

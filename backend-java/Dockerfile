@@ -65,4 +65,4 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
       curl -f -s http://127.0.0.1:${PORT:-8080}/health || exit 1
 
 # Production Entrypoint with dynamic port injection and container memory tuning
-ENTRYPOINT ["sh", "-c", "echo '[KAIZENQ-INIT] Starting KaizenQ Spring Boot Backend on Port '${PORT:-8080}' [Profile: '${SPRING_PROFILES_ACTIVE:-prod}']...' && exec java -XX:+UseG1GC -XX:MaxRAMPercentage=75.0 -XX:+ExitOnOutOfMemoryError -Dserver.port=${PORT:-8080} -Djava.security.egd=file:/dev/./urandom -jar /app/app.jar"]
+ENTRYPOINT ["sh", "-c", "echo '[KAIZENQ-INIT] Starting KaizenQ Spring Boot Backend on Port '${PORT:-8080}' [Profile: '${SPRING_PROFILES_ACTIVE:-prod}']...' && exec java -XX:+UseG1GC -XX:MaxRAMPercentage=75.0 -XX:+ExitOnOutOfMemoryError -Dserver.port=${PORT:-8080} -Dspring.profiles.active=${SPRING_PROFILES_ACTIVE:-prod} -Djava.security.egd=file:/dev/./urandom -jar /app/app.jar"]
