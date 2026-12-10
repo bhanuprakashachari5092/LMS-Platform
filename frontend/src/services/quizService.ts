@@ -90,7 +90,7 @@ class QuizService {
       'Content-Type': 'application/json',
     };
     try {
-      const user = auth.currentUser;
+      const user = auth?.currentUser;
       if (user) {
         const token = await user.getIdToken();
         headers['Authorization'] = `Bearer ${token}`;
