@@ -3,9 +3,11 @@ import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import path from 'path'
 import { fileURLToPath } from 'url'
+import { createRequire } from 'module'
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
+const require = createRequire(import.meta.url)
 
 // https://vite.dev/config/
 export default defineConfig({
@@ -16,6 +18,7 @@ export default defineConfig({
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),
+      zod: path.dirname(require.resolve('zod/package.json')),
     },
     extensions: ['.ts', '.tsx', '.mjs', '.js', '.jsx', '.json'],
   },
