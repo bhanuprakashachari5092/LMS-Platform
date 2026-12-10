@@ -16,71 +16,46 @@ const cleanEnv = (val?: string): string => {
 
 const env = (typeof import.meta !== 'undefined' && import.meta.env) ? import.meta.env : (typeof process !== 'undefined' && process.env ? (process.env as any) : {});
 
-const rawAppId = cleanEnv(env.VITE_FIREBASE_APP_ID) || '1:977716272905:web:de0781e0988aecfc823dd8';
-const safeAppId = rawAppId.startsWith('1:') ? rawAppId : `1:${rawAppId}`;
+const rawAppId = cleanEnv(env.VITE_FIREBASE_APP_ID);
+const safeAppId = rawAppId ? (rawAppId.startsWith('1:') ? rawAppId : `1:${rawAppId}`) : '';
 
-const rawAuthDomain = cleanEnv(env.VITE_FIREBASE_AUTH_DOMAIN);
-const safeAuthDomain = (!rawAuthDomain || rawAuthDomain.includes('auth.kaizenq.in'))
-  ? 'shaivika-lms-ai.firebaseapp.com'
-  : rawAuthDomain;
+const safeAuthDomain = cleanEnv(env.VITE_FIREBASE_AUTH_DOMAIN);
 
 const firebaseConfig = {
-  apiKey:
-    cleanEnv(env.VITE_FIREBASE_API_KEY) ||
-    'AIzaSyCKPJ4klGTGxdgTxC3Q93YiaTZixlI0vE0',
-
+  apiKey: cleanEnv(env.VITE_FIREBASE_API_KEY),
   authDomain: safeAuthDomain,
-
-  projectId:
-    cleanEnv(env.VITE_FIREBASE_PROJECT_ID) ||
-    'shaivika-lms-ai',
-
-  storageBucket:
-    cleanEnv(env.VITE_FIREBASE_STORAGE_BUCKET) ||
-    'shaivika-lms-ai.firebasestorage.app',
-
-  messagingSenderId:
-    cleanEnv(env.VITE_FIREBASE_MESSAGING_SENDER_ID) ||
-    '977716272905',
-
+  projectId: cleanEnv(env.VITE_FIREBASE_PROJECT_ID),
+  storageBucket: cleanEnv(env.VITE_FIREBASE_STORAGE_BUCKET),
+  messagingSenderId: cleanEnv(env.VITE_FIREBASE_MESSAGING_SENDER_ID),
   appId: safeAppId,
-  measurementId: cleanEnv(env.VITE_FIREBASE_MEASUREMENT_ID) || 'G-621GCQ0W26',
+  measurementId: cleanEnv(env.VITE_FIREBASE_MEASUREMENT_ID),
 };
 
-let app: FirebaseApp;
-let auth: Auth;
-let db: Firestore;
-let storage: FirebaseStorage;
+let app: FirebaseApp | undefined;
+let auth: Auth | undefined;
+let db: Firestore | undefined;
+let storage: FirebaseStorage | undefined;
 
-try {
-  app =
-    getApps().find((firebaseApp) => firebaseApp.name === '[DEFAULT]') ??
-    initializeApp(firebaseConfig);
-
-  auth = getAuth(app);
+if (firebaseConfig.apiKey && firebaseConfig.projectId) {
   try {
-    db = initializeFirestore(app, {
-      localCache: persistentLocalCache({
-        tabManager: persistentMultipleTabManager(),
-      }),
-    });
-  } catch {
-    db = getFirestore(app);
-  }
-  storage = getStorage(app);
+    app =
+      getApps().find((firebaseApp) => firebaseApp.name === '[DEFAULT]') ??
+      initializeApp(firebaseConfig);
 
-  if (typeof window !== 'undefined') {
-    console.log('[KAIZENQ BUILD AUDIT]', {
-      environment: import.meta.env.MODE,
-      buildVersion: 'firebase-cleanup-v3',
-      firebaseProject: firebaseConfig.projectId,
-      authDomain: firebaseConfig.authDomain,
-      appId: firebaseConfig.appId,
-    });
+    auth = getAuth(app);
+    try {
+      db = initializeFirestore(app, {
+        localCache: persistentLocalCache({
+          tabManager: persistentMultipleTabManager(),
+        }),
+      });
+    } catch {
+      db = getFirestore(app);
+    }
+    storage = getStorage(app);
+  } catch (error) {
+    console.warn('⚠️ Firebase initialization skipped or failed:', error);
   }
-} catch (error) {
-  console.error('❌ Firebase initialization failed:', error);
-  throw error;
 }
 
 export {

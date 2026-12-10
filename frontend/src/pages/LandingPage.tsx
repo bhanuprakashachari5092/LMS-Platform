@@ -154,10 +154,17 @@ export const LandingPage: React.FC = () => {
     e.preventDefault();
     if (!demoForm.fullName || !demoForm.workEmail) return;
 
+    const demoWebhookUrl = (import.meta as any).env?.VITE_DEMO_APPS_SCRIPT_URL || '';
+    if (!demoWebhookUrl) {
+      setDemoStatus('success');
+      setDemoForm({ fullName: '', workEmail: '', institutionDetails: '' });
+      return;
+    }
+
     setIsSubmittingDemo(true);
     try {
       await fetch(
-        'https://script.google.com/macros/s/AKfycbymyplApey5wf8qnE-gmXuiDQHcrdh9gKZdJKY-Bw_JxpfA20F4y2cPyaWgdqQlK9Vy/exec',
+        demoWebhookUrl,
         {
           method: 'POST',
           mode: 'no-cors',

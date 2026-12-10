@@ -218,7 +218,7 @@ export const getAppsScriptCareersUrl = (): string => {
   const url =
     env.VITE_GOOGLE_APPS_SCRIPT_CAREERS_URL ||
     env.VITE_CAREERS_APPS_SCRIPT_URL ||
-    'https://script.google.com/macros/s/AKfycbx5SCDb_L-2x213DFJkufRDW_e_JQr9NP-ASUmRrk1MW0pVCyTIG6rtTBJsTdFfYmQnEQ/exec';
+    '';
 
   return url.trim();
 };

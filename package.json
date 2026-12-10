@@ -3,16 +3,13 @@
   "private": true,
   "workspaces": [
     "frontend",
-    "backend",
     "shared"
   ],
   "scripts": {
-    "dev": "concurrently \"npm run dev --workspace=backend\" \"npm run dev --workspace=frontend\"",
-    "build": "npm run build --workspace=backend && npm run build --workspace=frontend",
+    "dev": "npm run dev --workspace=frontend",
+    "build": "npm run build --workspace=frontend",
     "build:frontend": "node scripts/build-frontend.js",
-    "start": "npm run start --workspace=backend",
-    "frontend": "npm run dev --workspace=frontend",
-    "backend": "npm run dev --workspace=backend"
+    "frontend": "npm run dev --workspace=frontend"
   },
   "devDependencies": {
     "concurrently": "^9.0.0"
